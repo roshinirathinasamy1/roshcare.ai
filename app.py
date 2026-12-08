@@ -113,7 +113,7 @@ else:
                 else:
                     st.success("✅ BP & Sugar normal range-la iruku!")
 
-        elif menu == "🩺 Disease Lab":
+    elif menu == "🩺 Disease Lab":
         st.title("🩺 Clinical Multi-Disease AI Lab")
         pn = st.text_input("Patient Name", value=st.session_state.current_user)
         t = st.selectbox("Choose Test:", ["Diabetes", "Heart Disease", "Breast Cancer"])
@@ -168,7 +168,6 @@ else:
                 else:
                     st.success(f"✅ {res}")
                 st.download_button("📥 Download Report", f"ROSHCARE AI REPORT\nPatient: {pn}\nTest: Breast Cancer\nRadius: {rad} | Area: {area}\nResult: {res}", f"{pn}_Oncology.txt")
-
 
     elif menu == "📊 Wellness Score":
         st.title("📊 AI Wellness Score")
