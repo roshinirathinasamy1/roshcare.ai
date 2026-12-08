@@ -113,8 +113,9 @@ else:
                 else:
                     st.success("✅ BP & Sugar normal range-la iruku!")
 
-    elif menu == "🩺 Disease Lab":
+        elif menu == "🩺 Disease Lab":
         st.title("🩺 Clinical Multi-Disease AI Lab")
+        pn = st.text_input("Patient Name", value=st.session_state.current_user)
         t = st.selectbox("Choose Test:", ["Diabetes", "Heart Disease", "Breast Cancer"])
         if t == "Diabetes":
             c1, c2 = st.columns(2)
@@ -128,10 +129,12 @@ else:
             age = c2.number_input("Age", 1, 120, 30)
             if st.button("✨ Predict Diabetes", type="primary"):
                 df = pd.DataFrame([{"Pregnancies": preg, "Glucose": gluc, "BloodPressure": bp, "SkinThickness": skin, "Insulin": ins, "BMI": bmi, "DPF": dpf, "Age": age}])
-                if d_mod.predict(df)[0] == 1:
-                    st.error("⚠️ High Risk: Diabetic Indicators Detected")
+                res = "High Risk (Diabetic)" if d_mod.predict(df)[0] == 1 else "Low Risk (Normal)"
+                if "High" in res:
+                    st.error(f"⚠️ {res}")
                 else:
-                    st.success("✅ Low Risk: Normal Glucose Profile")
+                    st.success(f"✅ {res}")
+                st.download_button("📥 Download Report", f"ROSHCARE AI REPORT\nPatient: {pn}\nTest: Diabetes\nGlucose: {gluc} | BP: {bp} | BMI: {bmi}\nResult: {res}", f"{pn}_Diabetes.txt")
         elif t == "Heart Disease":
             c1, c2 = st.columns(2)
             age = c1.number_input("Age", 1, 120, 45)
@@ -144,10 +147,12 @@ else:
             exang = c2.selectbox("Exercise Angina", [0, 1], format_func=lambda x: "Yes" if x == 1 else "No")
             if st.button("✨ Predict Heart", type="primary"):
                 df = pd.DataFrame([{"age": age, "sex": sex, "cp": cp, "trestbps": bp, "chol": chol, "fbs": fbs, "thalach": hr, "exang": exang}])
-                if h_mod.predict(df)[0] == 1:
-                    st.error("⚠️ High Risk: Potential Cardiac Risk")
+                res = "High Risk (Cardiac)" if h_mod.predict(df)[0] == 1 else "Low Risk (Healthy)"
+                if "High" in res:
+                    st.error(f"⚠️ {res}")
                 else:
-                    st.success("✅ Low Risk: Healthy Heart Parameters")
+                    st.success(f"✅ {res}")
+                st.download_button("📥 Download Report", f"ROSHCARE AI REPORT\nPatient: {pn}\nTest: Heart Disease\nBP: {bp} | Cholesterol: {chol}\nResult: {res}", f"{pn}_Heart.txt")
         elif t == "Breast Cancer":
             c1, c2 = st.columns(2)
             rad = c1.number_input("Mean Radius", 5.0, 35.0, 14.0)
@@ -157,10 +162,13 @@ else:
             smo = c2.number_input("Mean Smoothness", 0.01, 0.30, 0.09)
             if st.button("✨ Predict Tumor", type="primary"):
                 df = pd.DataFrame([{"mean radius": rad, "mean texture": tex, "mean perimeter": per, "mean area": area, "mean smoothness": smo}])
-                if c_mod.predict(df)[0] == 0:
-                    st.error("⚠️ Malignant (High Risk)")
+                res = "Malignant (High Risk)" if c_mod.predict(df)[0] == 0 else "Benign (Safe)"
+                if "Malignant" in res:
+                    st.error(f"⚠️ {res}")
                 else:
-                    st.success("✅ Benign (Safe)")
+                    st.success(f"✅ {res}")
+                st.download_button("📥 Download Report", f"ROSHCARE AI REPORT\nPatient: {pn}\nTest: Breast Cancer\nRadius: {rad} | Area: {area}\nResult: {res}", f"{pn}_Oncology.txt")
+
 
     elif menu == "📊 Wellness Score":
         st.title("📊 AI Wellness Score")
