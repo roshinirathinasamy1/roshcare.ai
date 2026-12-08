@@ -36,8 +36,8 @@ if not st.session_state.logged_in:
             st.info("Demo Account -> Username: **rosh** | Password: **1234**")
 
         with tab_signup:
-            new_name = st.text_input("Full Name", placeholder="e.g., Priya Kumar")
-            new_user = st.text_input("Choose Username", placeholder="e.g., priya")
+            new_name = st.text_input("Full Name", placeholder="e.g., Vijay")
+            new_user = st.text_input("Choose Username", placeholder="e.g., vijay")
             new_pass = st.text_input("Create Password", type="password", placeholder="Min 4 characters")
             if st.button("Create Account & Enter", type="primary", use_container_width=True):
                 u_reg = new_user.strip().lower()
