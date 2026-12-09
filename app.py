@@ -1,20 +1,20 @@
 import streamlit as st
 import pandas as pd
 import pickle
-import random
+from datetime import datetime, timedelta
 
-st.set_page_config(page_title="RoshCare AI", page_icon="💠", layout="wide")
+st.set_page_config(page_title="RoshCare AI | Champions", page_icon="💠", layout="wide")
 
 if "users" not in st.session_state:
     st.session_state.users = {"rosh": "1234"}
 if "user" not in st.session_state:
     st.session_state.user = ""
-if "water" not in st.session_state:
-    st.session_state.water = 0
 if "score" not in st.session_state:
     st.session_state.score = 0
 if "q_idx" not in st.session_state:
     st.session_state.q_idx = 0
+if "water" not in st.session_state:
+    st.session_state.water = 0
 if "chat" not in st.session_state:
     st.session_state.chat = [("assistant", "Hello! Ask me any health question!")]
 
@@ -23,8 +23,19 @@ QUIZ = [
     ("Best vitamin for eyesight?", ["Vitamin A (Carrots)", "Vitamin K", "Vitamin B12"], "Vitamin A (Carrots)"),
     ("Vitamin from morning sunlight?", ["Vitamin C", "Vitamin D", "Vitamin E"], "Vitamin D"),
     ("Recommended daily adult sleep?", ["3-4 Hours", "7-8 Hours", "14 Hours"], "7-8 Hours"),
-    ("Mineral for strong bones?", ["Calcium (Milk, Ragi)", "Sugar", "Sodium"], "Calcium (Milk, Ragi)")
+    ("Mineral for strong bones?", ["Calcium (Milk, Ragi)", "Sugar", "Sodium"], "Calcium (Milk, Ragi)"),
+    ("Vitamin that boosts immunity?", ["Vitamin C (Amla, Lemon)", "Vitamin K", "Iron"], "Vitamin C (Amla, Lemon)")
 ]
+
+def get_rank(pts):
+    exp = (datetime.now() + timedelta(days=7)).strftime("%d %b %Y")
+    if pts >= 50:
+        return f"💎 Level 1: DIAMOND CHAMPION (Valid till {exp})"
+    elif pts >= 30:
+        return f"🥇 Level 2: GOLD MASTER (Valid till {exp})"
+    elif pts >= 10:
+        return f"🥈 Level 3: SILVER HERO (Valid till {exp})"
+    return "🌱 Starter Explorer (Score 10+ pts for Silver Title!)"
 
 if not st.session_state.user:
     c1, c2, c3 = st.columns([1, 1.2, 1])
@@ -44,7 +55,7 @@ if not st.session_state.user:
         with t2:
             nu = st.text_input("Choose Username").strip().lower()
             npw = st.text_input("Create Password", type="password")
-            if st.button("Register & Enter", type="primary", use_container_width=True):
+            if st.button("Join & Play", type="primary", use_container_width=True):
                 if len(nu) >= 2 and len(npw) >= 4 and nu not in st.session_state.users:
                     st.session_state.users[nu] = npw
                     st.session_state.user = nu.capitalize()
@@ -58,21 +69,23 @@ else:
 
     st.sidebar.title("💠 RoshCare AI")
     st.sidebar.success(f"👋 Welcome, **{st.session_state.user}**!")
-    menu = st.sidebar.radio("Menu:", ["🎮 Infinite Health Quiz", "🔥 Feed & AI Chat", "💧 Water & Elders", "🩺 Disease Lab", "📊 Wellness Score"])
+    st.sidebar.info(get_rank(st.session_state.score))
+    menu = st.sidebar.radio("Explore:", ["🏆 Champions Quiz", "🤖 AI Coach & Mood", "👵 Elders & Water", "🩺 Disease Lab", "📊 Wellness Score"])
     st.sidebar.caption("Developed by Rosh")
     if st.sidebar.button("🚪 Logout", use_container_width=True):
         st.session_state.user = ""
         st.rerun()
 
     st.title("💠 RoshCare AI — Smart Health Suite")
-    st.divider()
+    st.info(f"🎖️ **Title:** {get_rank(st.session_state.score)}")
 
-    if menu == "🎮 Infinite Health Quiz":
-        st.metric("🏆 Score", f"{st.session_state.score} Pts")
+    if menu == "🏆 Champions Quiz":
+        st.metric("🏆 Points", f"{st.session_state.score} Pts")
+        st.write("**Ranks:** 🥈 Silver (10) | 🥇 Gold (30) | 💎 Diamond (50)")
         qt, opts, ans = QUIZ[st.session_state.q_idx % len(QUIZ)]
         ch = st.radio(f"Q{st.session_state.q_idx + 1}: {qt}", opts, key=f"q_{st.session_state.q_idx}")
         b1, b2 = st.columns(2)
-        if b1.button("✅ Check", type="primary"):
+        if b1.button("✅ Submit Answer", type="primary"):
             if ch == ans:
                 st.session_state.score += 10
                 st.balloons()
@@ -83,36 +96,43 @@ else:
             st.session_state.q_idx += 1
             st.rerun()
 
-    elif menu == "🔥 Feed & AI Chat":
-        st.info(random.choice(["🥗 Drink water 30 mins before meals!", "🧠 7-8 hrs sleep boosts memory!", "🍋 Morning warm lemon water detoxes body."]))
+    elif menu == "🤖 AI Coach & Mood":
+        mood = st.selectbox("Today's Mood:", ["Happy 😊", "Stressed 😰", "Tired 😴"])
+        if st.button("✨ Get Mood Tip"):
+            st.info("🧘 Take 5 deep breaths & rest eyes!" if "Stressed" in mood else "💧 Drink water & eat fruits!")
         for r, m in st.session_state.chat:
             st.chat_message(r).write(m)
         q = st.chat_input("Ask health doubt...")
         if q:
             st.session_state.chat.append(("user", q))
-            ans = "🌡️ Rest & drink warm fluids. See a doctor if fever lasts." if "fever" in q.lower() else "🥗 Eat fruits, veggies, millets & drink 8 glasses of water!"
+            ans = "🌡️ Rest & drink warm fluids." if "fever" in q.lower() else "🥗 Eat millets, fruits & walk 30 mins daily!"
             st.session_state.chat.append(("assistant", ans))
             st.rerun()
 
-    elif menu == "💧 Water & Elders":
+    elif menu == "👵 Elders & Water":
         c1, c2 = st.columns(2)
         with c1:
-            st.subheader("🥤 Water Tracker (Goal: 8)")
+            st.subheader("🥤 Water Tracker (8 Glasses)")
             st.progress(min(st.session_state.water / 8, 1.0))
             st.write(f"**{st.session_state.water} / 8 Glasses**")
             if st.button("➕ Drink 1 Glass"):
                 st.session_state.water += 1
                 st.rerun()
+            st.checkbox("💊 Morning Tablets")
+            st.checkbox("💊 Night Tablets")
         with c2:
             st.subheader("👴👵 Elders Vitals")
             bp = st.number_input("Systolic BP", 80, 220, 120)
             sg = st.number_input("Fasting Sugar", 50, 350, 95)
             if st.button("Check Vitals"):
-                st.error("⚠️ Elevated! Consult a doctor.") if (bp > 140 or sg > 126) else st.success("✅ Normal Range!")
+                if bp > 140 or sg > 126:
+                    st.error("⚠️ Elevated! Consult a doctor.")
+                else:
+                    st.success("✅ Normal Range!")
 
     elif menu == "🩺 Disease Lab":
         pn = st.text_input("Patient Name", value=st.session_state.user)
-        t = st.selectbox("Test:", ["Diabetes", "Heart Disease", "Breast Cancer"])
+        t = st.selectbox("Select Test:", ["Diabetes", "Heart Disease", "Breast Cancer"])
         if t == "Diabetes":
             c1, c2 = st.columns(2)
             preg = c1.number_input("Pregnancies", 0, 20, 1)
@@ -164,4 +184,7 @@ else:
             bmi = w / ((h / 100) ** 2)
             sc = 70 + (20 if 18.5 <= bmi <= 24.9 else 0) + (10 if sl >= 7 else 0)
             st.metric("AI Wellness Score", f"{sc} / 100")
-            st.info("🌟 Excellent Health!" if sc >= 85 else "👍 Good Health!")
+            if sc >= 85:
+                st.success("🌟 Excellent Health!")
+            else:
+                st.info("👍 Good Health!")
