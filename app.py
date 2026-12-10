@@ -1,22 +1,43 @@
 import streamlit as st
 import pandas as pd
-import pickle
+import numpy as np
+from sklearn.datasets import load_breast_cancer
+from sklearn.ensemble import RandomForestClassifier
 from datetime import datetime, timedelta
 
 st.set_page_config(page_title="RoshCare AI | Champions", page_icon="💠", layout="wide")
 
-if "users" not in st.session_state:
-    st.session_state.users = {"rosh": "1234"}
-if "user" not in st.session_state:
-    st.session_state.user = ""
-if "score" not in st.session_state:
-    st.session_state.score = 0
-if "q_idx" not in st.session_state:
-    st.session_state.q_idx = 0
-if "water" not in st.session_state:
-    st.session_state.water = 0
-if "chat" not in st.session_state:
-    st.session_state.chat = [("assistant", "Hello! Ask me any health question!")]
+@st.cache_resource
+def load_models():
+    np.random.seed(42)
+    n = 400
+    df_d = pd.DataFrame({
+        "Pregnancies": np.random.randint(0, 15, n), "Glucose": np.random.randint(70, 200, n),
+        "BloodPressure": np.random.randint(50, 110, n), "SkinThickness": np.random.randint(10, 50, n),
+        "Insulin": np.random.randint(15, 276, n), "BMI": np.round(np.random.uniform(18.0, 45.0, n), 1),
+        "DPF": np.round(np.random.uniform(0.1, 2.0, n), 2), "Age": np.random.randint(21, 75, n)
+    })
+    y_d = ((df_d["Glucose"] > 140) | ((df_d["BMI"] > 33) & (df_d["Age"] > 45))).astype(int)
+    d_mod = RandomForestClassifier(n_estimators=50, random_state=42).fit(df_d, y_d)
+
+    df_h = pd.DataFrame({
+        "age": np.random.randint(29, 77, n), "sex": np.random.randint(0, 2, n),
+        "cp": np.random.randint(0, 4, n), "trestbps": np.random.randint(94, 200, n),
+        "chol": np.random.randint(126, 400, n), "fbs": np.random.randint(0, 2, n),
+        "thalach": np.random.randint(71, 202, n), "exang": np.random.randint(0, 2, n)
+    })
+    y_h = (((df_h["chol"] > 240) & (df_h["trestbps"] > 140)) | (df_h["cp"] >= 2)).astype(int)
+    h_mod = RandomForestClassifier(n_estimators=50, random_state=42).fit(df_h, y_h)
+
+    cancer = load_breast_cancer()
+    cols = ["mean radius", "mean texture", "mean perimeter", "mean area", "mean smoothness"]
+    df_c = pd.DataFrame(cancer.data, columns=cancer.feature_names)[cols]
+    c_mod = RandomForestClassifier(n_estimators=50, random_state=42).fit(df_c, cancer.target)
+    return d_mod, h_mod, c_mod
+
+for k, v in [("users", {"rosh": "1234"}), ("user", ""), ("score", 0), ("q_idx", 0), ("water", 0), ("chat", [("assistant", "Hello! Ask me any health question!")])]:
+    if k not in st.session_state:
+        st.session_state[k] = v
 
 QUIZ = [
     ("Human body water percentage?", ["20%", "60%", "95%"], "60%"),
@@ -29,12 +50,9 @@ QUIZ = [
 
 def get_rank(pts):
     exp = (datetime.now() + timedelta(days=7)).strftime("%d %b %Y")
-    if pts >= 50:
-        return f"💎 Level 1: DIAMOND CHAMPION (Valid till {exp})"
-    elif pts >= 30:
-        return f"🥇 Level 2: GOLD MASTER (Valid till {exp})"
-    elif pts >= 10:
-        return f"🥈 Level 3: SILVER HERO (Valid till {exp})"
+    if pts >= 50: return f"💎 Level 1: DIAMOND CHAMPION (Valid till {exp})"
+    if pts >= 30: return f"🥇 Level 2: GOLD MASTER (Valid till {exp})"
+    if pts >= 10: return f"🥈 Level 3: SILVER HERO (Valid till {exp})"
     return "🌱 Starter Explorer (Score 10+ pts for Silver Title!)"
 
 if not st.session_state.user:
@@ -63,10 +81,7 @@ if not st.session_state.user:
                 else:
                     st.warning("Enter valid username & 4+ char password.")
 else:
-    d_mod = pickle.load(open("diabetes_model.sav", "rb"))
-    h_mod = pickle.load(open("heart_model.sav", "rb"))
-    c_mod = pickle.load(open("cancer_model.sav", "rb"))
-
+    d_mod, h_mod, c_mod = load_models()
     st.sidebar.title("💠 RoshCare AI")
     st.sidebar.success(f"👋 Welcome, **{st.session_state.user}**!")
     st.sidebar.info(get_rank(st.session_state.score))
@@ -125,24 +140,18 @@ else:
             bp = st.number_input("Systolic BP", 80, 220, 120)
             sg = st.number_input("Fasting Sugar", 50, 350, 95)
             if st.button("Check Vitals"):
-                if bp > 140 or sg > 126:
-                    st.error("⚠️ Elevated! Consult a doctor.")
-                else:
-                    st.success("✅ Normal Range!")
+                if bp > 140 or sg > 126: st.error("⚠️ Elevated! Consult a doctor.")
+                else: st.success("✅ Normal Range!")
 
     elif menu == "🩺 Disease Lab":
         pn = st.text_input("Patient Name", value=st.session_state.user)
         t = st.selectbox("Select Test:", ["Diabetes", "Heart Disease", "Breast Cancer"])
         if t == "Diabetes":
             c1, c2 = st.columns(2)
-            preg = c1.number_input("Pregnancies", 0, 20, 1)
-            gluc = c1.number_input("Glucose", 0, 300, 110)
-            bp = c1.number_input("BP", 0, 200, 72)
-            skin = c1.number_input("Skin Thickness", 0, 100, 20)
-            ins = c2.number_input("Insulin", 0, 900, 80)
-            bmi = c2.number_input("BMI", 0.0, 70.0, 24.5)
-            dpf = c2.number_input("Pedigree", 0.0, 3.0, 0.50)
-            age = c2.number_input("Age", 1, 120, 30)
+            preg, gluc = c1.number_input("Pregnancies", 0, 20, 1), c1.number_input("Glucose", 0, 300, 110)
+            bp, skin = c1.number_input("BP", 0, 200, 72), c1.number_input("Skin Thickness", 0, 100, 20)
+            ins, bmi = c2.number_input("Insulin", 0, 900, 80), c2.number_input("BMI", 0.0, 70.0, 24.5)
+            dpf, age = c2.number_input("Pedigree", 0.0, 3.0, 0.50), c2.number_input("Age", 1, 120, 30)
             if st.button("✨ Predict Diabetes", type="primary"):
                 df = pd.DataFrame([{"Pregnancies": preg, "Glucose": gluc, "BloodPressure": bp, "SkinThickness": skin, "Insulin": ins, "BMI": bmi, "DPF": dpf, "Age": age}])
                 res = "High Risk (Diabetic)" if d_mod.predict(df)[0] == 1 else "Low Risk (Normal)"
@@ -150,14 +159,10 @@ else:
                 st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Diabetes\nResult: {res}", f"{pn}_Diabetes.txt")
         elif t == "Heart Disease":
             c1, c2 = st.columns(2)
-            age = c1.number_input("Age", 1, 120, 45)
-            sex = c1.selectbox("Gender (1=M, 0=F)", [1, 0])
-            cp = c1.selectbox("Chest Pain (0-3)", [0, 1, 2, 3])
-            bp = c1.number_input("Resting BP", 50, 250, 120)
-            chol = c2.number_input("Cholesterol", 100, 600, 200)
-            fbs = c2.selectbox("Fasting Sugar > 120 (1=Y, 0=N)", [0, 1])
-            hr = c2.number_input("Max Heart Rate", 50, 250, 150)
-            exang = c2.selectbox("Exercise Angina (1=Y, 0=N)", [0, 1])
+            age, sex = c1.number_input("Age", 1, 120, 45), c1.selectbox("Gender (1=M, 0=F)", [1, 0])
+            cp, bp = c1.selectbox("Chest Pain (0-3)", [0, 1, 2, 3]), c1.number_input("Resting BP", 50, 250, 120)
+            chol, fbs = c2.number_input("Cholesterol", 100, 600, 200), c2.selectbox("Fasting Sugar > 120 (1=Y, 0=N)", [0, 1])
+            hr, exang = c2.number_input("Max Heart Rate", 50, 250, 150), c2.selectbox("Exercise Angina (1=Y, 0=N)", [0, 1])
             if st.button("✨ Predict Heart", type="primary"):
                 df = pd.DataFrame([{"age": age, "sex": sex, "cp": cp, "trestbps": bp, "chol": chol, "fbs": fbs, "thalach": hr, "exang": exang}])
                 res = "High Risk (Cardiac)" if h_mod.predict(df)[0] == 1 else "Low Risk (Healthy)"
@@ -165,13 +170,11 @@ else:
                 st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Heart\nResult: {res}", f"{pn}_Heart.txt")
         elif t == "Breast Cancer":
             c1, c2 = st.columns(2)
-            rad = c1.number_input("Mean Radius", 5.0, 35.0, 14.0)
-            tex = c1.number_input("Mean Texture", 5.0, 45.0, 19.0)
-            per = c1.number_input("Mean Perimeter", 40.0, 200.0, 90.0)
-            area = c2.number_input("Mean Area", 100.0, 2600.0, 600.0)
+            rad, tex = c1.number_input("Mean Radius", 5.0, 35.0, 14.0), c1.number_input("Mean Texture", 5.0, 45.0, 19.0)
+            per, area = c1.number_input("Mean Perimeter", 40.0, 200.0, 90.0), c2.number_input("Mean Area", 100.0, 2600.0, 600.0)
             smo = c2.number_input("Mean Smoothness", 0.01, 0.30, 0.09)
             if st.button("✨ Predict Tumor", type="primary"):
-                df = pd.DataFrame([{"mean radius": rad, "mean texture": tex, "mean perimeter": per, "mean area": area, "mean smoothness": smo}])
+                                df = pd.DataFrame([{"mean radius": rad, "mean texture": tex, "mean perimeter": per, "mean area": area, "mean smoothness": smo}])
                 res = "Malignant (High Risk)" if c_mod.predict(df)[0] == 0 else "Benign (Safe)"
                 st.warning(f"Result: **{res}**")
                 st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Oncology\nResult: {res}", f"{pn}_Oncology.txt")
@@ -184,7 +187,5 @@ else:
             bmi = w / ((h / 100) ** 2)
             sc = 70 + (20 if 18.5 <= bmi <= 24.9 else 0) + (10 if sl >= 7 else 0)
             st.metric("AI Wellness Score", f"{sc} / 100")
-            if sc >= 85:
-                st.success("🌟 Excellent Health!")
-            else:
-                st.info("👍 Good Health!")
+            st.info("🌟 Excellent Health!" if sc >= 85 else "👍 Good Health!")
+
