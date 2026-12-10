@@ -150,10 +150,9 @@ else:
                 st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Oncology\nResult: {res}", f"{pn}_Oncology.txt")
 
     elif menu == "📊 Wellness Score":
-                h, w, sl = st.number_input("Height (cm)", 100, 230, 165), st.number_input("Weight (kg)", 30, 200, 62), st.slider("Daily Sleep (Hours)", 3, 12, 7)
+                        h, w, sl = st.number_input("Height (cm)", 100, 230, 165), st.number_input("Weight (kg)", 30, 200, 62), st.slider("Daily Sleep (Hours)", 3, 12, 7)
         if st.button("⚡ Calculate Score", type="primary"):
             bmi = w / ((h / 100) ** 2)
             sc = 70 + (20 if 18.5 <= bmi <= 24.9 else 0) + (10 if sl >= 7 else 0)
             st.metric("AI Wellness Score", f"{sc} / 100")
             st.info("🌟 Excellent Health!" if sc >= 85 else "👍 Good Health!")
-
