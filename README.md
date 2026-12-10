@@ -1,7 +1,7 @@
 # 💠 RoshCare AI — Smart Multi-Disease Prediction & Health Companion
 
 ## 🚀 Live Project Demo
-👉 **[Click Here to Open RoshCare AI Live App](https://streamlit.app)**
+👉 **[Click Here to Open RoshCare AI Live App](https://rosecareai.streamlit.app)**
 
 
 ---
