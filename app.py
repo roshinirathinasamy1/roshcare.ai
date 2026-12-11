@@ -1,251 +1,259 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import random
-from io import BytesIO
-from gtts import gTTS
-from sklearn.datasets import load_breast_cancer
 from sklearn.ensemble import RandomForestClassifier
-from datetime import datetime, timedelta
+from datetime import datetime
 
-st.set_page_config(page_title="RoshCare AI | Super Health Universe", page_icon="💠", layout="wide")
+st.set_page_config(page_title="RoshCare AI | Clinical Diagnostics", page_icon="🏥", layout="wide")
 
 st.markdown("""
 <style>
-.stApp { background: linear-gradient(135deg, #eef6fc 0%, #e4f3ef 100%); }
-.banner { background: linear-gradient(90deg, #0d3b66 0%, #008080 100%); padding: 20px; border-radius: 15px; color: white; text-align: center; margin-bottom: 20px; }
-.banner h1 { color: white; margin: 0; font-size: 2rem; }
+.stApp { background-color: #f4f7fa; }
+.header-box { background: linear-gradient(90deg, #0a3d62 0%, #1e6091 100%); padding: 24px; border-radius: 12px; color: white; text-align: center; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.header-box h1 { color: white; margin: 0; font-size: 2.1rem; }
+.header-box p { color: #d9e8f5; margin: 5px 0 0 0; font-size: 1rem; }
 </style>
 """, unsafe_allow_html=True)
 
 @st.cache_resource
-def load_models():
+def train_clinical_models():
     np.random.seed(42)
-    n = 600
-    gluc = np.random.randint(65, 220, n)
-    bmi = np.round(np.random.uniform(17.0, 45.0, n), 1)
-    age = np.random.randint(20, 80, n)
-    bp = np.random.randint(55, 130, n)
-    df_d = pd.DataFrame({"Pregnancies": np.random.randint(0, 12, n), "Glucose": gluc, "BloodPressure": bp, "SkinThickness": np.random.randint(10, 50, n), "Insulin": np.random.randint(15, 300, n), "BMI": bmi, "DPF": np.round(np.random.uniform(0.1, 2.0, n), 2), "Age": age})
-    y_d = ((gluc >= 140) | ((gluc >= 125) & (bmi >= 30)) | ((bmi >= 35) & (age >= 45))).astype(int)
-    d_mod = RandomForestClassifier(n_estimators=60, random_state=42).fit(df_d, y_d)
+    n = 1000
 
-    h_age = np.random.randint(25, 80, n)
-    trestbps = np.random.randint(90, 210, n)
+    # 1. Diabetes Model (Realistic Clinical Thresholds)
+    gluc = np.random.randint(60, 260, n)
+    bmi = np.round(np.random.uniform(16.0, 48.0, n), 1)
+    age_d = np.random.randint(18, 85, n)
+    bp_d = np.random.randint(55, 140, n)
+    ins = np.random.randint(10, 400, n)
+    df_d = pd.DataFrame({"Glucose": gluc, "BloodPressure": bp_d, "Insulin": ins, "BMI": bmi, "Age": age_d})
+    y_d = ((gluc >= 140) | ((gluc >= 126) & (bmi >= 28)) | ((bmi >= 34) & (age_d >= 45))).astype(int)
+    m_diabetes = RandomForestClassifier(n_estimators=80, random_state=42).fit(df_d, y_d)
+
+    # 2. Heart Disease Model
+    age_h = np.random.randint(25, 85, n)
+    sys_bp = np.random.randint(90, 210, n)
     chol = np.random.randint(120, 420, n)
     cp = np.random.randint(0, 4, n)
-    thalach = np.random.randint(70, 205, n)
-    df_h = pd.DataFrame({"age": h_age, "sex": np.random.randint(0, 2, n), "cp": cp, "trestbps": trestbps, "chol": chol, "fbs": np.random.randint(0, 2, n), "thalach": thalach, "exang": np.random.randint(0, 2, n)})
-    y_h = ((chol >= 240) | (trestbps >= 145) | (cp >= 2) | ((h_age >= 60) & (thalach < 110))).astype(int)
-    h_mod = RandomForestClassifier(n_estimators=60, random_state=42).fit(df_h, y_h)
+    max_hr = np.random.randint(70, 205, n)
+    df_h = pd.DataFrame({"Age": age_h, "ChestPain": cp, "RestingBP": sys_bp, "Cholesterol": chol, "MaxHeartRate": max_hr})
+    y_h = ((chol >= 240) | (sys_bp >= 145) | (cp >= 2) | ((age_h >= 60) & (max_hr < 105))).astype(int)
+    m_heart = RandomForestClassifier(n_estimators=80, random_state=42).fit(df_h, y_h)
 
-    c = load_breast_cancer()
-    cols = ["mean radius", "mean texture", "mean perimeter", "mean area", "mean smoothness"]
-    c_mod = RandomForestClassifier(n_estimators=60, random_state=42).fit(pd.DataFrame(c.data, columns=c.feature_names)[cols], c.target)
-    return d_mod, h_mod, c_mod
+    # 3. Kidney Disease Model
+    creat = np.round(np.random.uniform(0.5, 6.0, n), 2)
+    urea = np.random.randint(10, 150, n)
+    hemo = np.round(np.random.uniform(7.0, 17.5, n), 1)
+    bp_k = np.random.randint(60, 180, n)
+    df_k = pd.DataFrame({"Creatinine": creat, "BloodUrea": urea, "Hemoglobin": hemo, "BloodPressure": bp_k})
+    y_k = ((creat >= 1.5) | (urea >= 50) | ((hemo < 10.5) & (bp_k >= 140))).astype(int)
+    m_kidney = RandomForestClassifier(n_estimators=80, random_state=42).fit(df_k, y_k)
 
-for k, v in [("users", {"rosh": "1234"}), ("user", ""), ("score", 0), ("water", 0), ("diary", []), ("mem_num", random.randint(1000, 9999)), ("q_data", None), ("chat", [("assistant", "Vanakkam! I am RoshCare AI. Ask me any health question!")])]:
+    # 4. Liver Disease Model
+    bili = np.round(np.random.uniform(0.3, 8.0, n), 1)
+    sgpt = np.random.randint(10, 250, n)
+    sgot = np.random.randint(10, 250, n)
+    alb = np.round(np.random.uniform(2.0, 5.5, n), 1)
+    df_l = pd.DataFrame({"TotalBilirubin": bili, "SGPT_ALT": sgpt, "SGOT_AST": sgot, "Albumin": alb})
+    y_l = ((bili >= 1.8) | (sgpt >= 56) | (sgot >= 48) | (alb < 3.2)).astype(int)
+    m_liver = RandomForestClassifier(n_estimators=80, random_state=42).fit(df_l, y_l)
+
+    return m_diabetes, m_heart, m_kidney, m_liver
+
+STATE_CENTERS = {
+    "Tamil Nadu": ("Directorate of Medical & Rural Health Services (TN)", "https://tn.gov.in", "104 / 108"),
+    "Kerala": ("Directorate of Health Services (Kerala)", "https://kerala.gov.in", "1056 / 108"),
+    "Karnataka": ("Department of Health & Family Welfare (Karnataka)", "https://karnataka.gov.in", "104 / 108"),
+    "Andhra Pradesh": ("Commissioner of Health & Family Welfare (AP)", "https://ap.gov.in", "104 / 108"),
+    "Telangana": ("Directorate of Public Health & Family Welfare (TS)", "https://telangana.gov.in", "104 / 108"),
+    "Maharashtra": ("Public Health Department (Maharashtra)", "https://maharashtra.gov.in", "104 / 108"),
+    "Delhi (NCT)": ("Directorate General of Health Services (Delhi)", "https://delhi.gov.in", "1031 / 102"),
+    "National Portal (All India)": ("Ministry of Health & Family Welfare (eSanjeevani)", "https://mohfw.gov.in", "1075 / 112")
+}
+
+for k, v in [("users", {"rosh": "1234", "doctor": "med123"}), ("user", ""), ("records", [])]:
     if k not in st.session_state:
         st.session_state[k] = v
-
-def generate_infinite_question():
-    bank = [
-        ("How many glasses of water should you drink daily?", ["2 Glasses", "8 Glasses", "25 Glasses"], "8 Glasses"),
-        ("Which organ pumps blood throughout the body?", ["Lungs", "Heart", "Liver"], "Heart"),
-        ("Which vitamin comes from morning sunlight?", ["Vitamin D", "Vitamin C", "Vitamin B12"], "Vitamin D"),
-        ("What is the normal human body temperature?", ["37°C (98.6°F)", "50°C", "20°C"], "37°C (98.6°F)"),
-        ("Which food is rich in Iron for healthy blood?", ["Spinach & Dates", "Ice Cream", "Soda"], "Spinach & Dates"),
-        ("Which vitamin protects your eyes?", ["Vitamin A (Carrots)", "Vitamin K", "Sodium"], "Vitamin A (Carrots)"),
-        ("How many hours of sleep do kids & youth need?", ["3 Hours", "8-9 Hours", "16 Hours"], "8-9 Hours"),
-        ("Which nutrient builds strong muscles?", ["Protein (Eggs, Dal)", "Refined Sugar", "Trans Fat"], "Protein (Eggs, Dal)")
-    ]
-    if random.random() < 0.7:
-        return random.choice(bank)
-    glasses = random.randint(3, 12)
-    ml = glasses * 250
-    opts = [f"{ml} ml", f"{ml + 500} ml", f"{max(250, ml - 250)} ml"]
-    random.shuffle(opts)
-    return (f"If 1 glass = 250 ml, how much water is {glasses} glasses?", opts, f"{ml} ml")
-
-if st.session_state.q_data is None:
-    st.session_state.q_data = generate_infinite_question()
-
-def get_rank(pts):
-    exp = (datetime.now() + timedelta(days=7)).strftime("%d %b %Y")
-    if pts >= 50: return f"💎 DIAMOND CHAMPION (Valid till {exp})"
-    if pts >= 30: return f"🥇 GOLD MASTER (Valid till {exp})"
-    if pts >= 10: return f"🥈 SILVER HERO (Valid till {exp})"
-    return "🌱 Rising Star (Score 10+ for Silver Title!)"
 if not st.session_state.user:
     _, c2, _ = st.columns([1, 1.3, 1])
     with c2:
-        st.markdown('<div class="banner"><h1>💠 RoshCare AI</h1><p>Next-Gen Family Health & AI Games Universe</p></div>', unsafe_allow_html=True)
-        st.success(random.choice(["🦸‍♂️ Hero Tip: Drink 8 glasses of water daily!", "🌟 Brain Power: 8 hours of sleep doubles your focus!", "🍎 Health Shield: Eat colorful fruits & millets!"]))
-        t1, t2 = st.tabs(["🔐 Sign In", "📝 Create Account"])
+        st.markdown('<div class="header-box"><h1>🏥 RoshCare AI</h1><p>Clinical Multi-Disease Prediction & Healthcare Portal</p></div>', unsafe_allow_html=True)
+        t1, t2 = st.tabs(["🔐 Clinician / Patient Login", "📝 Register New User"])
         with t1:
-            u, p = st.text_input("Username", key="lu").strip().lower(), st.text_input("Password", type="password", key="lp")
-            if st.button("Login", type="primary", use_container_width=True):
+            u = st.text_input("Username", key="lu").strip().lower()
+            p = st.text_input("Password", type="password", key="lp")
+            if st.button("Sign In", type="primary", use_container_width=True):
                 if u in st.session_state.users and st.session_state.users[u] == p:
                     st.session_state.user = u.capitalize()
                     st.rerun()
                 else:
-                    st.error("Invalid! Demo: rosh / 1234")
-            st.info("Demo Login: **rosh** / **1234**")
+                    st.error("Invalid credentials. Demo: rosh / 1234")
+            st.info("Demo Access -> Username: **rosh** | Password: **1234**")
         with t2:
-            nu, npw = st.text_input("Choose Username").strip().lower(), st.text_input("Create Password", type="password")
-            if st.button("Join & Play", type="primary", use_container_width=True):
+            nu = st.text_input("Create Username").strip().lower()
+            npw = st.text_input("Create Password", type="password")
+            if st.button("Register & Access Portal", type="primary", use_container_width=True):
                 if len(nu) >= 2 and len(npw) >= 4 and nu not in st.session_state.users:
                     st.session_state.users[nu] = npw
                     st.session_state.user = nu.capitalize()
                     st.rerun()
                 else:
-                    st.warning("Min 2 char username & 4 char password.")
+                    st.warning("Enter valid username and password (min 4 characters).")
 else:
-    d_mod, h_mod, c_mod = load_models()
-    st.sidebar.title("💠 RoshCare AI")
-    st.sidebar.success(f"👋 Hi, **{st.session_state.user}**!")
-    st.sidebar.info(get_rank(st.session_state.score))
-    menu = st.sidebar.radio("✨ Explore:", ["🎮 Kids & Youth Games", "🎙️ AI Doctor & Voice Chat", "💊 Smart Tablet Guide", "👵 Elders Care & Fun", "🩺 Multi-Disease AI Lab", "📔 My Health Diary"])
-    st.sidebar.caption("Developed by Rosh")
+    m_diabetes, m_heart, m_kidney, m_liver = train_clinical_models()
+
+    st.sidebar.markdown("## 🏥 RoshCare AI")
+    st.sidebar.success(f"Logged in as: **{st.session_state.user}**")
+    menu = st.sidebar.radio(
+        "Navigation:",
+        [
+            "🩺 Multi-Disease Prediction Lab",
+            "🇮🇳 State Govt Medical Centers",
+            "🤖 Clinical Symptom Triage",
+            "📋 Patient Diagnostic History"
+        ]
+    )
+    st.sidebar.divider()
+    st.sidebar.caption("Developed by Rosh | Clinical AI System")
     if st.sidebar.button("🚪 Logout", use_container_width=True):
         st.session_state.user = ""
         st.rerun()
 
-    st.markdown('<div class="banner"><h1>💠 RoshCare AI — Smart Health Universe</h1></div>', unsafe_allow_html=True)
-    st.info(f"🎖️ **Current Title:** {get_rank(st.session_state.score)}")
+    st.markdown('<div class="header-box"><h1>🏥 RoshCare AI — Multi-Disease Diagnostic System</h1><p>AI-Assisted Early Risk Screening & Public Healthcare Directory</p></div>', unsafe_allow_html=True)
 
-    if menu == "🎮 Kids & Youth Games":
-        st.metric("🏆 Total Champions Points", f"{st.session_state.score} Pts")
-        g1, g2 = st.tabs(["♾️ Infinite AI Health Quiz", "🧠 Brain Memory Number Game"])
-        with g1:
-            qt, opts, ans = st.session_state.q_data
-            st.subheader(f"❓ {qt}")
-            ch = st.radio("Choose Answer:", opts, key=f"rad_{qt}")
-            b1, b2 = st.columns(2)
-            if b1.button("✅ Check Answer", type="primary"):
-                if ch == ans:
-                    st.session_state.score += 10
-                    st.balloons()
-                    st.success("🎉 Correct! +10 Points!")
-                else:
-                    st.error(f"❌ Wrong! Correct Answer: {ans}")
-            if b2.button("🔄 Generate New Question"):
-                st.session_state.q_data = generate_infinite_question()
-                st.rerun()
-        with g2:
-            st.subheader("🧠 Test Your Brain Memory!")
-            if st.checkbox("👀 Show Secret Number (Uncheck to hide & guess!)"):
-                st.warning(f"Remember this number: **{st.session_state.mem_num}**")
-            guess = st.number_input("Type the hidden 4-digit number:", 1000, 9999, 1000)
-            if st.button("🎯 Verify Memory"):
-                if guess == st.session_state.mem_num:
-                    st.session_state.score += 15
-                    st.session_state.mem_num = random.randint(1000, 9999)
-                    st.balloons()
-                    st.success("🔥 Genius Memory! +15 Points! New number generated.")
-                else:
-                    st.error("❌ Not matching! Peek again and try.")
+    if menu == "🩺 Multi-Disease Prediction Lab":
+        c_top1, c_top2 = st.columns(2)
+        p_name = c_top1.text_input("Patient Full Name", value=st.session_state.user)
+        disease = c_top2.selectbox(
+            "Select Disease Screening Module:",
+            ["Diabetes Mellitus", "Cardiovascular (Heart) Disease", "Chronic Kidney Disease", "Liver Function Disease"]
+        )
+        st.divider()
 
-    elif menu == "🎙️ AI Doctor & Voice Chat":
-        for r, m in st.session_state.chat:
-            st.chat_message(r).write(m)
-        if st.button("🔊 Listen to Last AI Reply"):
-            tts = gTTS(st.session_state.chat[-1][1])
-            fp = BytesIO()
-            tts.write_to_fp(fp)
-            st.audio(fp.getvalue(), format="audio/mp3")
-        q = st.chat_input("Ask AI Doctor about fever, diet, headache, sleep...")
-        if q:
-            st.session_state.chat.append(("user", q))
-            ql = q.lower()
-            if "fever" in ql: ans = "Rest well, drink warm fluids, and consult a General Physician if fever lasts over 2 days."
-            elif "headache" in ql: ans = "Drink water, rest your eyes away from screens, and sleep well."
-            else: ans = "Eat millets, fruits, green veggies, and walk 30 minutes daily for strong immunity!"
-            st.session_state.chat.append(("assistant", ans))
-            st.rerun()
-
-    elif menu == "💊 Smart Tablet Guide":
-        sym = st.selectbox("Select Symptom:", ["Mild Fever / Body Pain", "Acidity / Gas", "Common Cold / Allergy", "Headache / Stress"])
-        if st.button("🔍 Get AI Care & Specialist", type="primary"):
-            guide = {"Mild Fever / Body Pain": ("Paracetamol (Consult doctor for exact dose)", "General Physician"), "Acidity / Gas": ("Antacid / Pantoprazole (Before food)", "Gastroenterologist"), "Common Cold / Allergy": ("Cetirizine / Steam Inhalation", "ENT Specialist"), "Headache / Stress": ("Hydration + Rest (Reduce screen time)", "Neurologist")}
-            med, doc = guide[sym]
-            st.success(f"💊 **Common Care:** {med}")
-            st.info(f"👨‍⚕️ **Specialist Doctor:** {doc}")
-
-    elif menu == "👵 Elders Care & Fun":
-        c1, c2 = st.columns(2)
-        with c1:
-            st.subheader("🥤 Hydration & Vitals")
-            st.progress(min(st.session_state.water / 8, 1.0))
-            st.write(f"Water Today: **{st.session_state.water} / 8 Glasses**")
-            if st.button("➕ Drink 1 Glass"):
-                st.session_state.water += 1
-                st.rerun()
-            bp = st.number_input("Systolic BP", 80, 220, 120)
-            sg = st.number_input("Fasting Sugar", 50, 350, 95)
-            if st.button("Check Vitals"):
-                if bp > 140 or sg > 126:
-                    st.error("⚠️ Vitals High! Please consult a doctor.")
-                else:
-                    st.success("✅ BP & Sugar Normal!")
-        with c2:
-            st.subheader("🎭 Elders Brain Riddle & Joke")
-            st.info("🧩 **Riddle:** What has hands but cannot clap? -> **A Clock!**")
-            st.success("😄 **Joke:** Doctor: 'You need glasses.' Patient: 'I am wearing them!' Doctor: 'Then I need glasses!'")
-
-    elif menu == "🩺 Multi-Disease AI Lab":
-        pn = st.text_input("Patient Name", value=st.session_state.user)
-        t = st.selectbox("Select Diagnostic Model:", ["Diabetes", "Heart Disease", "Breast Cancer"])
-        if t == "Diabetes":
+        if disease == "Diabetes Mellitus":
+            st.subheader("🩸 Diabetes Risk Assessment")
             c1, c2 = st.columns(2)
-            preg, gluc = c1.number_input("Pregnancies", 0, 20, 1), c1.number_input("Glucose (Normal <125)", 0, 300, 105)
-            bp, skin = c1.number_input("Blood Pressure", 0, 200, 72), c1.number_input("Skin Thickness", 0, 100, 20)
-            ins, bmi = c2.number_input("Insulin", 0, 900, 80), c2.number_input("BMI (Normal <25)", 0.0, 70.0, 23.0)
-            dpf, age = c2.number_input("Pedigree", 0.0, 3.0, 0.40), c2.number_input("Age", 1, 120, 30)
-            if st.button("✨ Predict Diabetes", type="primary"):
-                df = pd.DataFrame([{"Pregnancies": preg, "Glucose": gluc, "BloodPressure": bp, "SkinThickness": skin, "Insulin": ins, "BMI": bmi, "DPF": dpf, "Age": age}])
-                pred = d_mod.predict(df)[0]
-                risk_pct = d_mod.predict_proba(df)[0][1] * 100
-                res = "High Risk (Diabetic)" if pred == 1 else "Low Risk (Normal)"
-                st.metric("AI Diabetes Risk Probability", f"{risk_pct:.1f}%")
-                if pred == 1: st.error(f"⚠️ {res}")
-                else: st.success(f"✅ {res}")
-                st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Diabetes\nGlucose: {gluc} | BMI: {bmi}\nRisk: {risk_pct:.1f}% ({res})", f"{pn}_Diabetes.txt")
-        elif t == "Heart Disease":
-            c1, c2 = st.columns(2)
-            age, sex = c1.number_input("Age", 1, 120, 40), c1.selectbox("Gender (1=M,0=F)", [1, 0])
-            cp, bp = c1.selectbox("Chest Pain (0=None, 1-3=Pain)", [0, 1, 2, 3]), c1.number_input("Resting BP (Normal <130)", 50, 250, 118)
-            chol, fbs = c2.number_input("Cholesterol (Normal <200)", 100, 600, 185), c2.selectbox("Sugar>120 (1=Y,0=N)", [0, 1])
-            hr, exang = c2.number_input("Max Heart Rate", 50, 250, 155), c2.selectbox("Exercise Angina (1=Y,0=N)", [0, 1])
-            if st.button("✨ Predict Heart", type="primary"):
-                df = pd.DataFrame([{"age": age, "sex": sex, "cp": cp, "trestbps": bp, "chol": chol, "fbs": fbs, "thalach": hr, "exang": exang}])
-                pred = h_mod.predict(df)[0]
-                risk_pct = h_mod.predict_proba(df)[0][1] * 100
-                res = "High Risk (Cardiac)" if pred == 1 else "Low Risk (Healthy)"
-                st.metric("AI Cardiac Risk Probability", f"{risk_pct:.1f}%")
-                if pred == 1: st.error(f"⚠️ {res}")
-                else: st.success(f"✅ {res}")
-                st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Heart\nBP: {bp} | Chol: {chol}\nRisk: {risk_pct:.1f}% ({res})", f"{pn}_Heart.txt")
-        elif t == "Breast Cancer":
-            c1, c2 = st.columns(2)
-            rad, tex = c1.number_input("Mean Radius (Normal ~12)", 5.0, 35.0, 12.0), c1.number_input("Mean Texture", 5.0, 45.0, 18.0)
-            per, area = c1.number_input("Mean Perimeter", 40.0, 200.0, 78.0), c2.number_input("Mean Area", 100.0, 2600.0, 450.0)
-            smo = c2.number_input("Mean Smoothness", 0.01, 0.30, 0.08)
-            if st.button("✨ Predict Tumor", type="primary"):
-                df = pd.DataFrame([{"mean radius": rad, "mean texture": tex, "mean perimeter": per, "mean area": area, "mean smoothness": smo}])
-                pred = c_mod.predict(df)[0]
-                res = "Malignant (High Risk)" if pred == 0 else "Benign (Safe)"
-                if pred == 0:
-                    st.error(f"⚠️ {res}")
-                else:
-                    st.success(f"✅ {res}")
-                st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Oncology\nResult: {res}", f"{pn}_Oncology.txt")
+            gluc = c1.number_input("Fasting / Random Glucose (mg/dL) [Normal: 70-125]", 40, 400, 105)
+            bp = c1.number_input("Diastolic Blood Pressure (mm Hg) [Normal: 60-85]", 40, 180, 75)
+            ins = c1.number_input("Insulin Level (mu U/ml) [Normal: 16-166]", 0, 600, 85)
+            bmi = c2.number_input("Body Mass Index - BMI (kg/m²) [Normal: 18.5-24.9]", 10.0, 60.0, 23.5)
+            age = c2.number_input("Patient Age (Years)", 1, 110, 35)
 
-    elif menu == "📔 My Health Diary":
-        note = st.text_area("Write today's health feeling, food, or exercise:")
-        if st.button("💾 Save Diary Entry", type="primary"):
-            if note.strip():
-                st.session_state.diary.append({"Date": datetime.now().strftime("%d-%b %H:%M"), "Note": note.strip()})
-                st.success("✅ Saved to your personal diary!")
-        if st.session_state.diary:
-            st.table(pd.DataFrame(st.session_state.diary))
+            if st.button("🔍 Run Diabetes Prediction", type="primary"):
+                df = pd.DataFrame([{"Glucose": gluc, "BloodPressure": bp, "Insulin": ins, "BMI": bmi, "Age": age}])
+                pred = m_diabetes.predict(df)[0]
+                prob = m_diabetes.predict_proba(df)[0][1] * 100
+                st.metric("AI Risk Probability", f"{prob:.1f}%")
+                if pred == 1:
+                    res = "HIGH RISK (Diabetic Indicators)"
+                    st.error(f"⚠️ **Assessment:** {res} — Consult an Endocrinologist immediately.")
+                else:
+                    res = "LOW RISK (Normal Glucose Profile)"
+                    st.success(f"✅ **Assessment:** {res} — Maintain healthy diet and physical activity.")
+                st.session_state.records.append({"Time": datetime.now().strftime("%H:%M"), "Patient": p_name, "Disease": "Diabetes", "Risk %": f"{prob:.1f}%", "Result": res})
+                st.download_button("📥 Download Clinical Report", f"ROSHCARE AI REPORT\nPatient: {p_name}\nScreening: Diabetes\nGlucose: {gluc} mg/dL | BMI: {bmi}\nRisk Score: {prob:.1f}%\nResult: {res}", f"{p_name}_Diabetes_Report.txt")
+
+        elif disease == "Cardiovascular (Heart) Disease":
+            st.subheader("❤️ Cardiovascular Risk Assessment")
+            c1, c2 = st.columns(2)
+            age = c1.number_input("Patient Age (Years)", 18, 110, 42)
+            cp = c1.selectbox("Chest Pain Type", [0, 1, 2, 3], format_func=lambda x: ["0 - No Chest Pain", "1 - Mild Angina", "2 - Moderate / Non-Anginal", "3 - Severe Chest Pain"][x])
+            sys_bp = c1.number_input("Resting Systolic BP (mm Hg) [Normal: 90-125]", 70, 240, 118)
+            chol = c2.number_input("Serum Cholesterol (mg/dL) [Normal: <200]", 100, 500, 185)
+            max_hr = c2.number_input("Maximum Heart Rate Achieved [Normal: 120-180]", 60, 220, 155)
+
+            if st.button("🔍 Run Heart Disease Prediction", type="primary"):
+                df = pd.DataFrame([{"Age": age, "ChestPain": cp, "RestingBP": sys_bp, "Cholesterol": chol, "MaxHeartRate": max_hr}])
+                pred = m_heart.predict(df)[0]
+                prob = m_heart.predict_proba(df)[0][1] * 100
+                st.metric("AI Cardiac Risk Probability", f"{prob:.1f}%")
+                if pred == 1:
+                    res = "HIGH RISK (Cardiovascular Strain)"
+                    st.error(f"⚠️ **Assessment:** {res} — Schedule an ECG & Cardiologist consultation.")
+                else:
+                    res = "LOW RISK (Healthy Cardiac Profile)"
+                    st.success(f"✅ **Assessment:** {res} — Heart vitals are within normal limits.")
+                st.session_state.records.append({"Time": datetime.now().strftime("%H:%M"), "Patient": p_name, "Disease": "Heart Disease", "Risk %": f"{prob:.1f}%", "Result": res})
+                st.download_button("📥 Download Clinical Report", f"ROSHCARE AI REPORT\nPatient: {p_name}\nScreening: Heart Disease\nBP: {sys_bp} | Cholesterol: {chol}\nRisk Score: {prob:.1f}%\nResult: {res}", f"{p_name}_Heart_Report.txt")
+
+        elif disease == "Chronic Kidney Disease":
+            st.subheader("🧪 Renal (Kidney) Function Assessment")
+            c1, c2 = st.columns(2)
+            creat = c1.number_input("Serum Creatinine (mg/dL) [Normal: 0.6-1.2]", 0.2, 10.0, 0.9, format="%.2f")
+            urea = c1.number_input("Blood Urea (mg/dL) [Normal: 15-40]", 5, 200, 28)
+            hemo = c2.number_input("Hemoglobin (g/dL) [Normal: 12.0-16.5]", 4.0, 20.0, 13.8)
+            bp_k = c2.number_input("Systolic Blood Pressure (mm Hg)", 70, 220, 118)
+
+            if st.button("🔍 Run Kidney Disease Prediction", type="primary"):
+                df = pd.DataFrame([{"Creatinine": creat, "BloodUrea": urea, "Hemoglobin": hemo, "BloodPressure": bp_k}])
+                pred = m_kidney.predict(df)[0]
+                prob = m_kidney.predict_proba(df)[0][1] * 100
+                st.metric("AI Renal Risk Probability", f"{prob:.1f}%")
+                if pred == 1:
+                    res = "HIGH RISK (Renal Impairment Indicators)"
+                    st.error(f"⚠️ **Assessment:** {res} — Consult a Nephrologist immediately.")
+                else:
+                    res = "LOW RISK (Normal Kidney Function)"
+                    st.success(f"✅ **Assessment:** {res} — Renal parameters are normal.")
+                st.session_state.records.append({"Time": datetime.now().strftime("%H:%M"), "Patient": p_name, "Disease": "Kidney Disease", "Risk %": f"{prob:.1f}%", "Result": res})
+                st.download_button("📥 Download Clinical Report", f"ROSHCARE AI REPORT\nPatient: {p_name}\nScreening: Kidney Disease\nCreatinine: {creat} | Urea: {urea}\nRisk Score: {prob:.1f}%\nResult: {res}", f"{p_name}_Kidney_Report.txt")
+
+        elif disease == "Liver Function Disease":
+            st.subheader("🧬 Hepatic (Liver) Function Assessment")
+            c1, c2 = st.columns(2)
+            bili = c1.number_input("Total Bilirubin (mg/dL) [Normal: 0.3-1.2]", 0.1, 15.0, 0.8)
+            sgpt = c1.number_input("SGPT / ALT Enzyme (U/L) [Normal: 7-55]", 5, 400, 32)
+            sgot = c2.number_input("SGOT / AST Enzyme (U/L) [Normal: 8-48]", 5, 400, 28)
+            alb = c2.number_input("Serum Albumin (g/dL) [Normal: 3.5-5.0]", 1.0, 6.5, 4.2)
+
+            if st.button("🔍 Run Liver Disease Prediction", type="primary"):
+                df = pd.DataFrame([{"TotalBilirubin": bili, "SGPT_ALT": sgpt, "SGOT_AST": sgot, "Albumin": alb}])
+                pred = m_liver.predict(df)[0]
+                prob = m_liver.predict_proba(df)[0][1] * 100
+                st.metric("AI Hepatic Risk Probability", f"{prob:.1f}%")
+                if pred == 1:
+                    res = "HIGH RISK (Elevated Liver Enzymes)"
+                    st.error(f"⚠️ **Assessment:** {res} — Consult a Hepatologist / Gastroenterologist.")
+                else:
+                    res = "LOW RISK (Normal Liver Profile)"
+                    st.success(f"✅ **Assessment:** {res} — Liver enzymes are within healthy range.")
+                st.session_state.records.append({"Time": datetime.now().strftime("%H:%M"), "Patient": p_name, "Disease": "Liver Disease", "Risk %": f"{prob:.1f}%", "Result": res})
+                st.download_button("📥 Download Clinical Report", f"ROSHCARE AI REPORT\nPatient: {p_name}\nScreening: Liver Disease\nBilirubin: {bili} | SGPT: {sgpt}\nRisk Score: {prob:.1f}%\nResult: {res}", f"{p_name}_Liver_Report.txt")
+
+    elif menu == "🇮🇳 State Govt Medical Centers":
+        st.subheader("🇮🇳 State-Wise Government Medical Centers & Telemedicine Portals")
+        state = st.selectbox("Select State / Union Territory:", list(STATE_CENTERS.keys()))
+        dept, url, helpline = STATE_CENTERS[state]
+        st.info(f"🏛️ **Official Health Authority:** {dept}")
+        st.warning(f"📞 **Emergency & Medical Helpline:** {helpline}")
+        st.link_button(f"🌐 Open {state} Official Health Portal", url, type="primary")
+        st.divider()
+        st.subheader("🔗 National Healthcare & Diagnostic Portals")
+        c1, c2, c3 = st.columns(3)
+        c1.link_button("🩺 eSanjeevani Free Govt OPD", "https://mohfw.gov.in", use_container_width=True)
+        c2.link_button("💳 Ayushman Bharat (ABHA)", "https://abdm.gov.in", use_container_width=True)
+        c3.link_button("🏥 AIIMS New Delhi Portal", "https://aiims.edu", use_container_width=True)
+
+    elif menu == "🤖 Clinical Symptom Triage":
+        st.subheader("🤖 Multi-Disease Symptom Triage")
+        sym = st.multiselect("Select Observed Clinical Symptoms:", ["Frequent Urination", "Excessive Thirst", "Chest Pain", "Shortness of Breath", "Swelling in Legs/Ankles", "Yellowing of Eyes (Jaundice)", "Dark Urine", "High Fever"])
+        if st.button("🔍 Evaluate Symptoms", type="primary"):
+            if not sym:
+                st.warning("Please select at least one symptom.")
+            elif "Chest Pain" in sym or "Shortness of Breath" in sym:
+                st.error("🚨 **Cardiac Alert:** Recommend immediate ECG & **Cardiologist** consultation.")
+            elif "Yellowing of Eyes (Jaundice)" in sym or "Dark Urine" in sym:
+                st.error("🚨 **Hepatic Alert:** Recommend Liver Function Test (LFT) & **Hepatologist** consultation.")
+            elif "Swelling in Legs/Ankles" in sym:
+                st.warning("⚠️ **Renal Alert:** Recommend Serum Creatinine test & **Nephrologist** consultation.")
+            elif "Frequent Urination" in sym or "Excessive Thirst" in sym:
+                st.warning("⚠️ **Metabolic Alert:** Recommend Fasting Blood Sugar test & **Endocrinologist** consultation.")
+            else:
+                st.success("✅ **General Observation:** Consult a **General Physician** for routine evaluation.")
+
+    elif menu == "📋 Patient Diagnostic History":
+        st.subheader("📋 Session Clinical Screening Log")
+        if st.session_state.records:
+            st.dataframe(pd.DataFrame(st.session_state.records), use_container_width=True)
+        else:
+            st.info("No screenings recorded in this session yet.")
