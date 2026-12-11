@@ -36,7 +36,7 @@ STATES = {
 
 if "users" not in st.session_state: st.session_state.users = {"rosh": "1234", "doctor": "med123"}
 if "user" not in st.session_state: st.session_state.user = ""
-if "log" not in st.session_state: st.session_state.log = pd.DataFrame({"Day": ["Mon", "Tue", "Wed"], "Glucose":, "BP": [118, 122, 120]})
+if "log" not in st.session_state: st.session_state.log = pd.DataFrame(columns=["Day", "Glucose", "BP"])
 
 if not st.session_state.user:
     _, c2, _ = st.columns([1, 1.3, 1])
@@ -82,7 +82,8 @@ else:
                 pred, prob = m_d.predict(df)[0], m_d.predict_proba(df)[0][1] * 100
                 st.metric("AI Risk Probability", f"{prob:.1f}%")
                 res = "HIGH RISK" if pred == 1 else "LOW RISK"
-                st.error(f"⚠️ {res}: Consult Endocrinologist.") if pred == 1 else st.success(f"✅ {res}: Normal.")
+                if pred == 1: st.error(f"⚠️ {res}: Consult Endocrinologist.")
+                else: st.success(f"✅ {res}: Normal.")
                 st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Diabetes\nRisk: {prob:.1f}% ({res})", f"{pn}_Diabetes.txt")
         elif dis == "Heart Disease":
             ah, cp, bp, ch = st.number_input("Age", 18, 110, 42), st.selectbox("Chest Pain (0-3)", [0, 1, 2, 3]), st.number_input("Resting BP", 70, 240, 118), st.number_input("Cholesterol", 100, 500, 185)
@@ -91,7 +92,8 @@ else:
                 pred, prob = m_h.predict(df)[0], m_h.predict_proba(df)[0][1] * 100
                 st.metric("AI Risk Probability", f"{prob:.1f}%")
                 res = "HIGH RISK" if pred == 1 else "LOW RISK"
-                st.error(f"⚠️ {res}: Consult Cardiologist.") if pred == 1 else st.success(f"✅ {res}: Normal.")
+                if pred == 1: st.error(f"⚠️ {res}: Consult Cardiologist.")
+                else: st.success(f"✅ {res}: Normal.")
                 st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Heart\nRisk: {prob:.1f}% ({res})", f"{pn}_Heart.txt")
         elif dis == "Kidney Disease":
             cr, ur, hm = st.number_input("Creatinine (Normal <1.2)", 0.2, 10.0, 0.9), st.number_input("Blood Urea", 5, 200, 28), st.number_input("Hemoglobin", 4.0, 20.0, 13.8)
@@ -100,7 +102,8 @@ else:
                 pred, prob = m_k.predict(df)[0], m_k.predict_proba(df)[0][1] * 100
                 st.metric("AI Risk Probability", f"{prob:.1f}%")
                 res = "HIGH RISK" if pred == 1 else "LOW RISK"
-                st.error(f"⚠️ {res}: Consult Nephrologist.") if pred == 1 else st.success(f"✅ {res}: Normal.")
+                if pred == 1: st.error(f"⚠️ {res}: Consult Nephrologist.")
+                else: st.success(f"✅ {res}: Normal.")
                 st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Kidney\nRisk: {prob:.1f}% ({res})", f"{pn}_Kidney.txt")
         elif dis == "Liver Disease":
             bi, sg, al = st.number_input("Bilirubin (Normal <1.2)", 0.1, 15.0, 0.8), st.number_input("SGPT Enzyme", 5, 400, 32), st.number_input("Albumin", 1.0, 6.5, 4.2)
@@ -109,19 +112,26 @@ else:
                 pred, prob = m_l.predict(df)[0], m_l.predict_proba(df)[0][1] * 100
                 st.metric("AI Risk Probability", f"{prob:.1f}%")
                 res = "HIGH RISK" if pred == 1 else "LOW RISK"
-                st.error(f"⚠️ {res}: Consult Hepatologist.") if pred == 1 else st.success(f"✅ {res}: Normal.")
+                if pred == 1: st.error(f"⚠️ {res}: Consult Hepatologist.")
+                else: st.success(f"✅ {res}: Normal.")
                 st.download_button("📥 Download Report", f"ROSHCARE AI\nPatient: {pn}\nTest: Liver\nRisk: {prob:.1f}% ({res})", f"{pn}_Liver.txt")
 
     elif menu == "📄 Report Scanner":
         txt = st.text_area("Paste Blood Report Text:", "Glucose: 155, Hemoglobin: 10.5, Cholesterol: 245")
         if st.button("🔬 Scan Report", type="primary"):
-            st.warning("⚠️ Elevated values detected in report text. Verify in Multi-Disease AI Lab.") if any(x in txt for x in ["155", "165", "245", "high"]) else st.success("✅ Standard values detected.")
+            if any(x in txt for x in ["155", "165", "245", "high"]):
+                st.warning("⚠️ Elevated values detected in report text. Verify in Multi-Disease AI Lab.")
+            else:
+                st.success("✅ Standard values detected.")
 
     elif menu == "📈 Health Trends":
-        d_l, g_v, b_v = st.text_input("Day", "Thu"), st.number_input("Glucose", 50, 350, 115), st.number_input("Systolic BP", 70, 220, 124)
-        if st.button("➕ Add Vitals"):
+        d_l, g_v, b_v = st.text_input("Day", "Mon"), st.number_input("Glucose", 50, 350, 115), st.number_input("Systolic BP", 70, 220, 124)
+        if st.button("➕ Add Vitals", type="primary"):
             st.session_state.log = pd.concat([st.session_state.log, pd.DataFrame({"Day": [d_l], "Glucose": [g_v], "BP": [b_v]})], ignore_index=True)
-        st.line_chart(st.session_state.log.set_index("Day"))
+        if not st.session_state.log.empty:
+            st.line_chart(st.session_state.log.set_index("Day"))
+        else:
+            st.info("Enter your daily Glucose and BP above and click 'Add Vitals' to view your trend chart.")
 
     elif menu == "🥗 Indian Diet AI":
         goal = st.selectbox("Goal:", ["Diabetes Control", "Heart Care", "General Fitness"])
