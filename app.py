@@ -146,7 +146,7 @@ else:
             else:
                 st.success("✅ No major interaction flagged.")
 
-            elif "SOS" in menu:
+        elif "SOS" in menu:
         city = st.text_input("Enter City:", "Coimbatore")
         st.link_button(f"🏥 Nearest Hospitals in {city} (Google Maps)", f"https://google.com+{city}", type="primary")
         st_n = st.selectbox("Select State Health Dept:", list(STATES.keys()))
